@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aplikasi Penilaian Kinerja GTK Non-ASN</title>
+    <title>Aplikasi Penilaian Kinerja GTK Non-ASN - SMA Laboratorium UPI</title>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     
     <style>
@@ -39,27 +39,28 @@
         .summary-item p { font-size: 20px; font-weight: bold; color: #B9770E; }
         
         .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;}
-        .btn { flex: 1; padding: 15px; border: none; border-radius: 5px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; min-width: 200px;}
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-success { background: #27AE60; color: white; }
-        .btn-warning { background: #F39C12; color: white; }
-        .btn-danger { background: var(--danger); color: white; }
+        .btn { flex: 1; padding: 15px; border: none; border-radius: 5px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; min-width: 200px; color: white;}
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: #27AE60; }
+        .btn-warning { background: #F39C12; }
+        .btn-danger { background: var(--danger); }
         
         .rekap-section { margin-top: 40px; border-top: 2px dashed var(--border); padding-top: 20px; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; color: white; }
+        .badge-guru { background: #8E44AD; }
+        .badge-tendik { background: #D35400; }
 
         /* ==========================================
-           CSS KHUSUS UNTUK MODE CETAK (CTRL + P / SAVE AS PDF)
+           CSS KHUSUS UNTUK MODE CETAK (PRINT / PDF)
            ========================================== */
         @media print {
             @page { margin: 1.5cm; size: A4 portrait; }
             body { background: white; padding: 0; display: block; }
             .container { max-width: 100%; width: 100%; }
             
-            /* Sembunyikan elemen web yang tidak perlu dicetak */
             .header, .hide-on-print { display: none !important; }
             .card { box-shadow: none; padding: 0; border-radius: 0; }
             
-            /* Format Form Identitas */
             .row { display: table; width: 100%; margin-bottom: 5px; }
             .form-group { display: table-cell; width: 50%; padding-right: 10px; }
             .form-group label { font-size: 10px; color: #000; font-weight: bold; margin-bottom: 0;}
@@ -69,32 +70,26 @@
                 appearance: none; -webkit-appearance: none;
             }
             
-            /* Format Tabel Indikator */
             table { font-size: 10px !important; margin: 15px 0; border-collapse: collapse; width: 100%; table-layout: fixed;}
             th { background: #e0e0e0 !important; color: #000 !important; border: 1px solid #000 !important; padding: 6px !important; font-size: 10px; }
             td { border: 1px solid #000 !important; padding: 6px !important; word-wrap: break-word;}
             .section-row td { background: #f0f0f0 !important; color: #000 !important; font-weight: bold;}
             
-            /* Hilangkan kotak input di tabel */
             input.skor { background: none !important; border: none !important; width: auto; text-align: center; font-size: 11px;}
             input.bukti { border: none !important; background: none !important; font-size: 10px;}
             
-            /* Format Ringkasan (Summary) */
             .summary { display: table; width: 100%; background: none !important; border: 1px solid #000 !important; margin-top: 15px; padding: 10px;}
             .summary-item { display: table-cell; text-align: center; }
             .summary-item h4 { color: #000 !important; font-size: 10px;}
             .summary-item p { color: #000 !important; font-size: 14px; font-weight: bold; }
             
-            /* Format Tanda Tangan */
             .tanda-tangan { display: table !important; width: 100%; margin-top: 30px; text-align: center; font-size: 11px;}
             .ttd-box { display: table-cell; width: 50%; }
             .ttd-nama { font-weight: bold; text-decoration: underline; margin-top: 60px; margin-bottom: 3px;}
             
-            /* Mencegah baris tabel terpotong di tengah */
             tr { page-break-inside: avoid; }
         }
 
-        /* Tanda tangan di web disembunyikan */
         .tanda-tangan { display: none; }
     </style>
 </head>
@@ -112,7 +107,7 @@
         <div class="btn-group hide-on-print" style="margin-top: 0; margin-bottom: 20px;">
             <button class="btn btn-warning" onclick="window.print()">🖨️ Cetak PDF (Print Browser)</button>
             <button class="btn btn-success" onclick="simpanKeRekap()">➕ Simpan ke Rekap</button>
-            <button class="btn btn-primary" onclick="downloadExcel()">⬇️ Cetak Excel</button>
+            <button class="btn btn-primary" onclick="downloadExcelIndividu()">⬇️ Cetak Excel (Orang Ini)</button>
         </div>
 
         <!-- AREA CETAK -->
@@ -233,7 +228,9 @@
 </div>
 
 <script>
+    // ==========================================
     // DATA INDIKATOR
+    // ==========================================
     const indikatorGuru = [
         { no: "1", aspek: "PERENCANAAN PEMBELAJARAN", isSection: true },
         { no: "1.1", teks: "Menyusun perangkat ajar (Modul Ajar/RPP, ATP, Prota, Promes) tepat waktu sesuai kurikulum.", bukti: "Dokumen perangkat ajar" },
@@ -275,13 +272,13 @@
             if (options[i].value === inputNama) {
                 document.getElementById("nuptk").value = options[i].getAttribute("data-nuptk");
                 document.getElementById("mapel").value = options[i].getAttribute("data-mapel");
-                // Update nama di tanda tangan
                 document.getElementById("ttd-nama-guru").textContent = inputNama;
                 return;
             }
         }
         document.getElementById("nuptk").value = "";
         document.getElementById("mapel").value = "";
+        document.getElementById("ttd-nama-guru").textContent = inputNama || ".....................................";
     }
 
     let rekapData = JSON.parse(localStorage.getItem("rekap_gtk")) || [];
@@ -344,7 +341,9 @@
         }
     }
 
-    // FUNGSI SIMPAN
+    // ==========================================
+    // LOGIKA SIMPAN REKAP
+    // ==========================================
     function simpanKeRekap() {
         const nama = document.getElementById("nama").value || "Tanpa Nama";
         const jenis = document.getElementById("jenis").value;
@@ -363,6 +362,7 @@
         localStorage.setItem("rekap_gtk", JSON.stringify(rekapData));
         renderRekap();
         
+        // Reset Form
         document.getElementById("nama").value = "";
         document.getElementById("nuptk").value = "";
         document.getElementById("mapel").value = "";
@@ -413,9 +413,138 @@
         }
     }
 
-    // FUNGSI EXCEL (Tetap sama)
-    function downloadExcel() { /* ... */ alert("Gunakan fitur export excel."); }
+    // ==========================================
+    // FUNGSI CETAK EXCEL INDIVIDU (DENGAN GARIS)
+    // ==========================================
+    function downloadExcelIndividu() {
+        const nama = document.getElementById("nama").value || "Tanpa_Nama";
+        const jenis = document.getElementById("jenis").value;
+        const sekolah = document.getElementById("sekolah").value;
+        const nuptk = document.getElementById("nuptk").value;
+        const mapel = document.getElementById("mapel").value;
+        const periode = document.getElementById("periode").value;
+        const kepalaSekolah = "Hj. Komalia, S.Pd., M.Pd.";
+        
+        const dataInput = document.querySelectorAll(".skor");
+        let filled = true;
+        dataInput.forEach(i => { if(!i.value) filled = false; });
+        if(!filled) { alert("Harap isi semua skor 1-4 terlebih dahulu!"); return; }
 
+        let aoa = [];
+        aoa.push([`INSTRUMEN PENILAIAN KINERJA ${jenis.toUpperCase()} NON-ASN`]);
+        aoa.push(["Evaluasi Kinerja Internal Satuan Pendidikan Jenjang SMA"]);
+        aoa.push([]);
+        aoa.push(["Nama Sekolah", "", sekolah]);
+        aoa.push([`Nama ${jenis}`, "", nama]);
+        aoa.push(["NUPTK / PegID", "", nuptk]);
+        aoa.push(["Mapel / Jabatan", "", mapel]);
+        aoa.push(["Periode Penilaian", "", periode]);
+        aoa.push([]);
+        aoa.push(["No", "Aspek & Indikator Penilaian", "Skor (1-4)", "Predikat Indikator", "Catatan / Bukti Fisik"]);
+
+        const dataIndikator = jenis === "Guru" ? indikatorGuru : indikatorTendik;
+        let indexSkor = 0;
+        
+        dataIndikator.forEach(item => {
+            if (item.isSection) {
+                aoa.push([item.no, item.aspek, "", "", ""]);
+            } else {
+                const inputSkor = dataInput[indexSkor];
+                const skor = inputSkor.value;
+                const pred = inputSkor.parentElement.nextElementSibling.textContent;
+                const bukti = inputSkor.parentElement.nextElementSibling.nextElementSibling.querySelector("input").value || item.bukti;
+                aoa.push([item.no, item.teks, parseInt(skor), pred, bukti]);
+                indexSkor++;
+            }
+        });
+
+        const total = parseInt(document.getElementById("total-skor").textContent);
+        const nilai = parseFloat(document.getElementById("nilai-akhir").textContent);
+        const rekom = document.getElementById("rekomendasi").textContent;
+        const maxSkor = jenis === "Guru" ? 40 : 32;
+
+        const rowTotal = aoa.length;
+        aoa.push([`TOTAL SKOR PEROLEHAN (Maksimal ${maxSkor})`, "", total, `Dari ${indexSkor} indikator`, ""]);
+        aoa.push(["NILAI AKHIR (Skala 0 - 100)", "", nilai, nilai >= 91 ? "Sangat Baik" : nilai >= 76 ? "Baik" : nilai >= 61 ? "Cukup" : "Kurang", rekom]);
+        aoa.push([]);
+        aoa.push(["Mengetahui,", "", "", "........................., .... Desember 20..."]);
+        aoa.push([`${jenis} yang Dinilai,`, "", "", "Kepala Sekolah / Penilai,"]);
+        aoa.push([]);
+        aoa.push([]);
+        aoa.push([`( ${nama} )`, "", "", `( ${kepalaSekolah} )`]);
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = [{wch:6}, {wch:60}, {wch:10}, {wch:18}, {wch:30}];
+
+        // Fungsi Styling Border (Garis)
+        const border = { style: "thin", color: { rgb: "000000" } };
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        for(let R = range.s.r; R <= range.e.r; ++R) {
+            for(let C = range.s.c; C <= range.e.c; ++C) {
+                let cell = ws[XLSX.utils.encode_cell({r:R, c:C})];
+                if(!cell) cell = {t: "s", v: ""};
+                cell.s = { border: { top: border, bottom: border, left: border, right: border } };
+                if(R >= 10) cell.s.alignment = { wrapText: true, vertical: "center" };
+                ws[XLSX.utils.encode_cell({r:R, c:C})] = cell;
+            }
+        }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, `Penilaian ${jenis}`);
+        XLSX.writeFile(wb, `Penilaian_${jenis}_${nama.replace(/\s+/g, '_')}.xlsx`);
+    }
+
+    // ==========================================
+    // FUNGSI DOWNLOAD REKAP EXCEL
+    // ==========================================
+    function downloadRekapExcel() {
+        if (rekapData.length === 0) {
+            alert("Belum ada data rekap untuk diunduh.");
+            return;
+        }
+
+        let aoa = [];
+        aoa.push(["REKAPITULASI HASIL PENILAIAN KINERJA GTK NON-ASN"]);
+        aoa.push(["SMA Laboratorium UPI"]);
+        aoa.push([]);
+        aoa.push(["No", "Jenis", "Nama Lengkap", "NUPTK / PegID", "Jabatan / Mapel", "Nilai Akhir", "Predikat", "Rekomendasi"]);
+
+        let totalNilai = 0;
+        rekapData.forEach((data, index) => {
+            aoa.push([
+                index + 1, data.jenis, data.nama, data.nuptk || "-", data.mapel || "-", 
+                data.nilai, data.pred, data.rekom
+            ]);
+            totalNilai += data.nilai;
+        });
+
+        let rataRata = totalNilai / rekapData.length;
+        let predRata = rataRata >= 91 ? "Sangat Baik" : rataRata >= 76 ? "Baik" : rataRata >= 61 ? "Cukup" : "Kurang";
+        
+        aoa.push([]);
+        aoa.push(["", "", "RATA-RATA NILAI KINERJA", "", "", rataRata.toFixed(2), predRata, ""]);
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = [{wch:6}, {wch:12}, {wch:28}, {wch:20}, {wch:24}, {wch:12}, {wch:16}, {wch:26}];
+        
+        // Styling Border Rekap
+        const border = { style: "thin", color: { rgb: "000000" } };
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        for(let R = range.s.r; R <= range.e.r; ++R) {
+            for(let C = range.s.c; C <= range.e.c; ++C) {
+                let cell = ws[XLSX.utils.encode_cell({r:R, c:C})];
+                if(!cell) cell = {t: "s", v: ""};
+                cell.s = { border: { top: border, bottom: border, left: border, right: border } };
+                ws[XLSX.utils.encode_cell({r:R, c:C})] = cell;
+            }
+        }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Rekap Sekolah");
+        XLSX.writeFile(wb, `Rekap_Kolektif_GTK_NonASN.xlsx`);
+    }
+
+    // Inisialisasi awal
     renderTabel();
     renderRekap();
 </script>
