@@ -34,7 +34,7 @@
         input.skor { width: 60px; padding: 5px; text-align: center; border: 1px solid var(--border); border-radius: 4px; background: #FFFACD; font-weight: bold;}
         input.bukti { width: 100%; padding: 5px; border: 1px solid var(--border); border-radius: 4px; }
         
-        .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; background: #FFF2CC; padding: 15px; border-radius: 8px; border: 1px solid #F1C40F; text-align: center; }
+        .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 20px; background: #FFF2CC; padding: 15px; border-radius: 8px; border: 1px solid #F1C40F; text-align: center; }
         .summary-item h4 { font-size: 12px; color: #7D6608; margin-bottom: 5px; text-transform: uppercase; }
         .summary-item p { font-size: 20px; font-weight: bold; color: #B9770E; }
         
@@ -138,13 +138,14 @@
                         <option value="Siti Aminah, M.Pd." data-nuptk="987654321" data-mapel="Bahasa Indonesia"></option>
                         <option value="Ahmad Fauzi, S.Kom." data-nuptk="555666777" data-mapel="Informatika"></option>
                         <option value="Dedi Kurniawan" data-nuptk="444555666" data-mapel="Staf Tata Usaha"></option>
+                        <option value="DEDI SUPARMAN" data-nuptk="2947761663200042" data-mapel="Matematika"></option>
                     </datalist>
                 </div>
             </div>
             <div class="row">
                 <div class="form-group">
                     <label>NUPTK / PegID / NIK</label>
-                    <input type="text" id="nuptk" placeholder="-">
+                    <input type="text" id="nuptk" placeholder="-" oninput="updateTTD()">
                 </div>
                 <div class="form-group">
                     <label>Mapel / Jabatan</label>
@@ -176,25 +177,23 @@
                     <h4>Nilai Akhir</h4>
                     <p id="nilai-akhir">0</p>
                 </div>
-                <div class="summary-item">
-                    <h4>Rekomendasi</h4>
-                    <p id="rekomendasi" style="font-size: 12px;">-</p>
-                </div>
             </div>
 
-            <!-- BLOK TANDA TANGAN -->
+            <!-- BLOK TANDA TANGAN (Diperbarui) -->
             <div class="tanda-tangan">
                 <div class="ttd-box">
                     <p>Mengetahui,</p>
                     <p>Kepala Sekolah</p>
                     <p class="ttd-nama">Hj. Komalia, S.Pd., M.Pd.</p>
-                    <p>NIP. ........................................</p>
+                    <!-- NIP Kepala Sekolah Otomatis -->
+                    <p>NIP. 19700101 199512 2 001</p> 
                 </div>
                 <div class="ttd-box">
                     <p>Bandung, ....................... 2026</p>
                     <p>Guru yang Dinilai,</p>
                     <p class="ttd-nama" id="ttd-nama-guru">.....................................</p>
-                    <p>NUPTK. ....................................</p>
+                    <!-- NUPTK Guru Otomatis -->
+                    <p id="ttd-nuptk-guru">NUPTK. ....................................</p>
                 </div>
             </div>
         </div>
@@ -217,7 +216,6 @@
                         <th>Jabatan / Mapel</th>
                         <th>Nilai Akhir</th>
                         <th>Predikat</th>
-                        <th>Rekomendasi</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -264,21 +262,35 @@
         { no: "4.2", teks: "Kesediaan membantu kegiatan insidental sekolah (SPMB/PPDB, ujian, acara sekolah).", bukti: "SK Kepanitiaan" }
     ];
 
+    // ==========================================
+    // FUNGSI AUTOFILL & SINKRONISASI TANDA TANGAN
+    // ==========================================
     function autofillData() {
         const inputNama = document.getElementById("nama").value;
+        const inputNuptk = document.getElementById("nuptk");
         const datalist = document.getElementById("daftar-gtk");
         const options = datalist.options;
+        
         for (let i = 0; i < options.length; i++) {
             if (options[i].value === inputNama) {
-                document.getElementById("nuptk").value = options[i].getAttribute("data-nuptk");
+                inputNuptk.value = options[i].getAttribute("data-nuptk");
                 document.getElementById("mapel").value = options[i].getAttribute("data-mapel");
-                document.getElementById("ttd-nama-guru").textContent = inputNama;
+                updateTTD();
                 return;
             }
         }
-        document.getElementById("nuptk").value = "";
+        inputNuptk.value = "";
         document.getElementById("mapel").value = "";
-        document.getElementById("ttd-nama-guru").textContent = inputNama || ".....................................";
+        updateTTD();
+    }
+
+    // Fungsi untuk memperbarui nama dan NUPTK di bagian tanda tangan secara otomatis
+    function updateTTD() {
+        const nama = document.getElementById("nama").value;
+        const nuptk = document.getElementById("nuptk").value;
+        
+        document.getElementById("ttd-nama-guru").textContent = nama || ".....................................";
+        document.getElementById("ttd-nuptk-guru").textContent = nuptk ? "NUPTK. " + nuptk : "NUPTK. ....................................";
     }
 
     let rekapData = JSON.parse(localStorage.getItem("rekap_gtk")) || [];
@@ -333,17 +345,11 @@
         if (terisi > 0 && terisi === skorInputs.length) {
             const nilai = (total / maxSkor) * 100;
             document.getElementById("nilai-akhir").textContent = nilai.toFixed(2);
-            let rekom = nilai >= 76 ? "Layak Diperpanjang" : nilai >= 61 ? "Layak dengan Pembinaan" : "Tidak Layak Diperpanjang";
-            document.getElementById("rekomendasi").textContent = rekom;
         } else {
             document.getElementById("nilai-akhir").textContent = "0";
-            document.getElementById("rekomendasi").textContent = "-";
         }
     }
 
-    // ==========================================
-    // LOGIKA SIMPAN REKAP
-    // ==========================================
     function simpanKeRekap() {
         const nama = document.getElementById("nama").value || "Tanpa Nama";
         const jenis = document.getElementById("jenis").value;
@@ -351,21 +357,20 @@
         const mapel = document.getElementById("mapel").value;
         const nilai = document.getElementById("nilai-akhir").textContent;
         const pred = nilai >= 91 ? "Sangat Baik" : nilai >= 76 ? "Baik" : nilai >= 61 ? "Cukup" : "Kurang";
-        const rekom = nilai >= 76 ? "Layak Diperpanjang" : nilai >= 61 ? "Layak dengan Pembinaan" : "Tidak Layak Diperpanjang";
 
         if (nilai == "0") {
             alert("Harap isi semua skor terlebih dahulu sebelum menyimpan ke rekap!");
             return;
         }
 
-        rekapData.push({ jenis, nama, nuptk, mapel, nilai: parseFloat(nilai), pred, rekom });
+        rekapData.push({ jenis, nama, nuptk, mapel, nilai: parseFloat(nilai), pred });
         localStorage.setItem("rekap_gtk", JSON.stringify(rekapData));
         renderRekap();
         
-        // Reset Form
         document.getElementById("nama").value = "";
         document.getElementById("nuptk").value = "";
         document.getElementById("mapel").value = "";
+        updateTTD();
         renderTabel();
         alert("Data berhasil ditambahkan ke Rekap Sekolah!");
     }
@@ -374,7 +379,7 @@
         const tbody = document.getElementById("tbody-rekap");
         tbody.innerHTML = "";
         if (rekapData.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#999;">Belum ada data rekap.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#999;">Belum ada data rekap.</td></tr>`;
             return;
         }
         rekapData.forEach((data, index) => {
@@ -388,7 +393,6 @@
                 <td>${data.mapel || "-"}</td>
                 <td style="text-align:center;"><b>${data.nilai.toFixed(2)}</b></td>
                 <td>${data.pred}</td>
-                <td>${data.rekom}</td>
                 <td style="text-align:center;">
                     <button onclick="hapusRekap(${index})" style="background:#E74C3C; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer;">Hapus</button>
                 </td>
@@ -414,7 +418,7 @@
     }
 
     // ==========================================
-    // FUNGSI CETAK EXCEL INDIVIDU (DENGAN GARIS)
+    // FUNGSI CETAK EXCEL INDIVIDU
     // ==========================================
     function downloadExcelIndividu() {
         const nama = document.getElementById("nama").value || "Tanpa_Nama";
@@ -424,6 +428,7 @@
         const mapel = document.getElementById("mapel").value;
         const periode = document.getElementById("periode").value;
         const kepalaSekolah = "Hj. Komalia, S.Pd., M.Pd.";
+        const nipKepsek = "19700101 199512 2 001"; // NIP Kepsek ditambahkan di sini
         
         const dataInput = document.querySelectorAll(".skor");
         let filled = true;
@@ -460,23 +465,24 @@
 
         const total = parseInt(document.getElementById("total-skor").textContent);
         const nilai = parseFloat(document.getElementById("nilai-akhir").textContent);
-        const rekom = document.getElementById("rekomendasi").textContent;
         const maxSkor = jenis === "Guru" ? 40 : 32;
 
         const rowTotal = aoa.length;
         aoa.push([`TOTAL SKOR PEROLEHAN (Maksimal ${maxSkor})`, "", total, `Dari ${indexSkor} indikator`, ""]);
-        aoa.push(["NILAI AKHIR (Skala 0 - 100)", "", nilai, nilai >= 91 ? "Sangat Baik" : nilai >= 76 ? "Baik" : nilai >= 61 ? "Cukup" : "Kurang", rekom]);
+        aoa.push(["NILAI AKHIR (Skala 0 - 100)", "", nilai, nilai >= 91 ? "Sangat Baik" : nilai >= 76 ? "Baik" : nilai >= 61 ? "Cukup" : "Kurang", ""]);
         aoa.push([]);
         aoa.push(["Mengetahui,", "", "", "........................., .... Desember 20..."]);
         aoa.push([`${jenis} yang Dinilai,`, "", "", "Kepala Sekolah / Penilai,"]);
         aoa.push([]);
         aoa.push([]);
         aoa.push([`( ${nama} )`, "", "", `( ${kepalaSekolah} )`]);
+        
+        // Menambahkan NUPTK/NIP ke Excel
+        aoa.push([nuptk ? `NUPTK. ${nuptk}` : "NUPTK. .................................", "", "", `NIP. ${nipKepsek}`]);
 
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws['!cols'] = [{wch:6}, {wch:60}, {wch:10}, {wch:18}, {wch:30}];
 
-        // Fungsi Styling Border (Garis)
         const border = { style: "thin", color: { rgb: "000000" } };
         const range = XLSX.utils.decode_range(ws['!ref']);
         for(let R = range.s.r; R <= range.e.r; ++R) {
@@ -507,13 +513,13 @@
         aoa.push(["REKAPITULASI HASIL PENILAIAN KINERJA GTK NON-ASN"]);
         aoa.push(["SMA Laboratorium UPI"]);
         aoa.push([]);
-        aoa.push(["No", "Jenis", "Nama Lengkap", "NUPTK / PegID", "Jabatan / Mapel", "Nilai Akhir", "Predikat", "Rekomendasi"]);
+        aoa.push(["No", "Jenis", "Nama Lengkap", "NUPTK / PegID", "Jabatan / Mapel", "Nilai Akhir", "Predikat"]);
 
         let totalNilai = 0;
         rekapData.forEach((data, index) => {
             aoa.push([
                 index + 1, data.jenis, data.nama, data.nuptk || "-", data.mapel || "-", 
-                data.nilai, data.pred, data.rekom
+                data.nilai, data.pred
             ]);
             totalNilai += data.nilai;
         });
@@ -522,12 +528,11 @@
         let predRata = rataRata >= 91 ? "Sangat Baik" : rataRata >= 76 ? "Baik" : rataRata >= 61 ? "Cukup" : "Kurang";
         
         aoa.push([]);
-        aoa.push(["", "", "RATA-RATA NILAI KINERJA", "", "", rataRata.toFixed(2), predRata, ""]);
+        aoa.push(["", "", "RATA-RATA NILAI KINERJA", "", "", rataRata.toFixed(2), predRata]);
 
         const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws['!cols'] = [{wch:6}, {wch:12}, {wch:28}, {wch:20}, {wch:24}, {wch:12}, {wch:16}, {wch:26}];
+        ws['!cols'] = [{wch:6}, {wch:12}, {wch:28}, {wch:20}, {wch:24}, {wch:12}, {wch:16}];
         
-        // Styling Border Rekap
         const border = { style: "thin", color: { rgb: "000000" } };
         const range = XLSX.utils.decode_range(ws['!ref']);
         for(let R = range.s.r; R <= range.e.r; ++R) {
@@ -547,6 +552,7 @@
     // Inisialisasi awal
     renderTabel();
     renderRekap();
+    updateTTD(); // Memastikan nama & NUPTK di ttd terupdate saat pertama dibuka
 </script>
 </body>
 </html>
